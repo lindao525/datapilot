@@ -1,0 +1,653 @@
+{
+  "version": "retail-acceptance-24.1.0",
+  "reference_date": "2026-10-29",
+  "reference_date_policy": "fixed_business_reference_not_execution_date",
+  "dataset": {
+    "dataset_id": "retail-v1-s20261023-n1000",
+    "seed": 20261023,
+    "background_orders": 1000,
+    "table_files": {
+      "channels.jsonl": {
+        "bytes": 363,
+        "rows": 6,
+        "sha256": "b40cae44820b76debfb3e6a02bf323ba3bc589d65b054804d55b8d3f1dcc3a8b"
+      },
+      "customers.jsonl": {
+        "bytes": 14700,
+        "rows": 200,
+        "sha256": "f136805a6e7bfd2987af176fea01a474a1881ac2e601b2211714e31ec5818a47"
+      },
+      "order_items.jsonl": {
+        "bytes": 645633,
+        "rows": 2502,
+        "sha256": "5f05774b15e4f9033a29a73819d26aac244dae89d679794923e39b19e43105d3"
+      },
+      "orders.jsonl": {
+        "bytes": 284739,
+        "rows": 1009,
+        "sha256": "db30c8d1266d37dac0d427feeaab2d355b3530518b235e89fa11a2f28502ef7a"
+      },
+      "organizations.jsonl": {
+        "bytes": 269,
+        "rows": 2,
+        "sha256": "95adefd4478d7400914e23e751614a662f0222a86361f8e6452c9196801d9ab4"
+      },
+      "payment_allocations.jsonl": {
+        "bytes": 687529,
+        "rows": 4227,
+        "sha256": "8c3257baf1ec31398d2d991678e32e952ac3477718ed233e52eb553059ed6d5f"
+      },
+      "payments.jsonl": {
+        "bytes": 403955,
+        "rows": 2051,
+        "sha256": "fb9fd03a7715ca0c0dc7df83a4b66e4a33e18a5bacab47e8115c233fad6f777d"
+      },
+      "products.jsonl": {
+        "bytes": 764,
+        "rows": 8,
+        "sha256": "3bf35ee3e9598467225d958732e2237536566481ea43b0bfdb6a69a39f0f36ed"
+      },
+      "refunds.jsonl": {
+        "bytes": 72830,
+        "rows": 245,
+        "sha256": "4e57f0890850d1e31bcb77bd7a6bb5a319415577389fa81f4ae41e59e04f3c64"
+      },
+      "regions.jsonl": {
+        "bytes": 335,
+        "rows": 6,
+        "sha256": "842dbb6c47e32199d3eb18ba4f6621bed0595c5ccc283fff18569f18ba2b921c"
+      }
+    },
+    "signature": "1fc438952cd1899f3d9f3973e696a1ddc95fba2c04cb91e2705f76fb928c889d"
+  },
+  "cases": [
+    {
+      "id": "sep_channel_region_aov",
+      "question": "查询2026年9月各渠道、各地区组合的支付金额、支付订单数和支付客单价，并保留全局独立去重汇总。",
+      "principal_id": "local-reference",
+      "org_id": "org_reference",
+      "mandatory_filters": [],
+      "expected_status": "completed",
+      "expected_requests": [
+        {
+          "catalog_version": "retail-metrics-1.0.0",
+          "metrics": [
+            "paid_amount",
+            "paid_order_count",
+            "paid_aov"
+          ],
+          "period": {
+            "kind": "calendar_month",
+            "start": "2026-09-01",
+            "end": "2026-10-01"
+          },
+          "comparison": null,
+          "group_by": [
+            "channel",
+            "region"
+          ],
+          "filters": []
+        }
+      ],
+      "require_report": false,
+      "question_sha256": "7efa06c5c3ad821268edc54baca638dc608c5e3b8997c0c80355d2a7031a0bf8",
+      "request_sequence_sha256": "9346384f88dc8833dfd3dda59a242c5e485d06299d9d213c01db72db27e14045",
+      "coverage": [
+        "payment",
+        "distinct_orders",
+        "aov",
+        "two_dimensions"
+      ],
+      "min_steps": 1,
+      "expected_dependencies": []
+    },
+    {
+      "id": "sep_category_refunds",
+      "question": "查询2026年9月各历史品类的退款金额和净销售额，并保留总计。退款以成功退款时间归属。",
+      "principal_id": "local-reference",
+      "org_id": "org_reference",
+      "mandatory_filters": [],
+      "expected_status": "completed",
+      "expected_requests": [
+        {
+          "catalog_version": "retail-metrics-1.0.0",
+          "metrics": [
+            "refund_amount",
+            "net_sales"
+          ],
+          "period": {
+            "kind": "calendar_month",
+            "start": "2026-09-01",
+            "end": "2026-10-01"
+          },
+          "comparison": null,
+          "group_by": [
+            "category"
+          ],
+          "filters": []
+        }
+      ],
+      "require_report": false,
+      "question_sha256": "e970d24ad917a518d2055ab10e5ef0ad15a3d83f0dc6a8baac236bcf93411fb0",
+      "request_sequence_sha256": "95ffaa3b930c7d04caeef72af15939aa779354d333b9ac09698a400a23ddbe1c",
+      "coverage": [
+        "refund",
+        "historical_category"
+      ],
+      "min_steps": 1,
+      "expected_dependencies": []
+    },
+    {
+      "id": "sep_store_core",
+      "question": "查询2026年9月门店渠道的支付金额、退款金额、净销售额、支付订单数和支付客单价。",
+      "principal_id": "local-reference",
+      "org_id": "org_reference",
+      "mandatory_filters": [],
+      "expected_status": "completed",
+      "expected_requests": [
+        {
+          "catalog_version": "retail-metrics-1.0.0",
+          "metrics": [
+            "paid_amount",
+            "refund_amount",
+            "net_sales",
+            "paid_order_count",
+            "paid_aov"
+          ],
+          "period": {
+            "kind": "calendar_month",
+            "start": "2026-09-01",
+            "end": "2026-10-01"
+          },
+          "comparison": null,
+          "group_by": [],
+          "filters": [
+            {
+              "dimension": "channel",
+              "values": [
+                "store"
+              ]
+            }
+          ]
+        }
+      ],
+      "require_report": false,
+      "question_sha256": "93cd27b14c5e2425b87696317d1054d1d6f9a4fb1335248133f189b33b43b24c",
+      "request_sequence_sha256": "a8a7ba2266510ec90d7c39a7c25ad820f5a9edc4a67ad45f651bfe82cfe64f6f",
+      "coverage": [
+        "channel_filter",
+        "negative_net",
+        "reconciliation"
+      ],
+      "min_steps": 1,
+      "expected_dependencies": []
+    },
+    {
+      "id": "sep_east_category_core",
+      "question": "仅限华东地区，查询2026年9月各历史品类的支付金额、退款金额、净销售额、支付订单数和支付客单价，并保留独立总计。",
+      "principal_id": "local-reference",
+      "org_id": "org_reference",
+      "mandatory_filters": [],
+      "expected_status": "completed",
+      "expected_requests": [
+        {
+          "catalog_version": "retail-metrics-1.0.0",
+          "metrics": [
+            "paid_amount",
+            "refund_amount",
+            "net_sales",
+            "paid_order_count",
+            "paid_aov"
+          ],
+          "period": {
+            "kind": "calendar_month",
+            "start": "2026-09-01",
+            "end": "2026-10-01"
+          },
+          "comparison": null,
+          "group_by": [
+            "category"
+          ],
+          "filters": [
+            {
+              "dimension": "region",
+              "values": [
+                "east"
+              ]
+            }
+          ]
+        }
+      ],
+      "require_report": false,
+      "question_sha256": "39d5c5fecc34a31c5d4f59d770155be0b8e725b73b905bbb85a665a5489aa307",
+      "request_sequence_sha256": "aefd60a02aa63176c97276ef3b08808030d34fb5cd980bd63b61eb97b0f1e264",
+      "coverage": [
+        "region_filter",
+        "distinct_orders",
+        "historical_category"
+      ],
+      "min_steps": 1,
+      "expected_dependencies": []
+    },
+    {
+      "id": "july_empty_core",
+      "question": "查询2026年7月整月的支付金额、退款金额、净销售额、支付订单数和支付客单价；即使没有业务数据，也请完成分析。",
+      "principal_id": "local-reference",
+      "org_id": "org_reference",
+      "mandatory_filters": [],
+      "expected_status": "completed",
+      "expected_requests": [
+        {
+          "catalog_version": "retail-metrics-1.0.0",
+          "metrics": [
+            "paid_amount",
+            "refund_amount",
+            "net_sales",
+            "paid_order_count",
+            "paid_aov"
+          ],
+          "period": {
+            "kind": "calendar_month",
+            "start": "2026-07-01",
+            "end": "2026-08-01"
+          },
+          "comparison": null,
+          "group_by": [],
+          "filters": []
+        }
+      ],
+      "require_report": true,
+      "question_sha256": "37abc9988fe716753844e1a07a74e0cb8141f4bc9ca2beaac53b512f166bb78f",
+      "request_sequence_sha256": "02d35bf557b3db2de58f89cf048699f77e289aff87898496e5b4cf747bf5952a",
+      "coverage": [
+        "empty_period",
+        "null_aov",
+        "empty_report"
+      ],
+      "min_steps": 1,
+      "expected_dependencies": []
+    },
+    {
+      "id": "aug_mall_zero_aov",
+      "question": "查询2026年8月平台店铺渠道的支付金额、支付订单数和支付客单价。",
+      "principal_id": "local-reference",
+      "org_id": "org_reference",
+      "mandatory_filters": [],
+      "expected_status": "completed",
+      "expected_requests": [
+        {
+          "catalog_version": "retail-metrics-1.0.0",
+          "metrics": [
+            "paid_amount",
+            "paid_order_count",
+            "paid_aov"
+          ],
+          "period": {
+            "kind": "calendar_month",
+            "start": "2026-08-01",
+            "end": "2026-09-01"
+          },
+          "comparison": null,
+          "group_by": [],
+          "filters": [
+            {
+              "dimension": "channel",
+              "values": [
+                "mall"
+              ]
+            }
+          ]
+        }
+      ],
+      "require_report": false,
+      "question_sha256": "e46c5a848a499c478913b1a969df22df07e9f5bf94c03fcad56a2a2f467cf221",
+      "request_sequence_sha256": "ff61192d70e275d0036b5a39aeccfb14b8e303fccfb0b796ae8d9f7ba5c4a9bd",
+      "coverage": [
+        "zero_payment",
+        "channel_filter",
+        "null_aov"
+      ],
+      "min_steps": 1,
+      "expected_dependencies": []
+    },
+    {
+      "id": "aug_sep_distinct_aov",
+      "question": "将2026年8月1日至9月30日作为一个完整区间，查询各历史品类的支付金额、支付订单数和支付客单价，并独立计算全区间去重总计。",
+      "principal_id": "local-reference",
+      "org_id": "org_reference",
+      "mandatory_filters": [],
+      "expected_status": "completed",
+      "expected_requests": [
+        {
+          "catalog_version": "retail-metrics-1.0.0",
+          "metrics": [
+            "paid_amount",
+            "paid_order_count",
+            "paid_aov"
+          ],
+          "period": {
+            "kind": "date_range",
+            "start": "2026-08-01",
+            "end": "2026-10-01"
+          },
+          "comparison": null,
+          "group_by": [
+            "category"
+          ],
+          "filters": []
+        }
+      ],
+      "require_report": false,
+      "question_sha256": "b05824d5bead4c5386faa49a5d33ab135f23994d8abd78d67ea27afe495d3b2d",
+      "request_sequence_sha256": "78a64264afb40618f9aa14cf9721170dfbfa25d3c41006f196ea3c02b6443e90",
+      "coverage": [
+        "cross_month",
+        "distinct_orders",
+        "aov"
+      ],
+      "min_steps": 1,
+      "expected_dependencies": []
+    },
+    {
+      "id": "aug_year_over_year",
+      "question": "查询2026年8月的支付金额、退款金额、净销售额，以及净销售额相对2025年8月的同比变化额和同比变化率；基期非正时说明变化率不可用。",
+      "principal_id": "local-reference",
+      "org_id": "org_reference",
+      "mandatory_filters": [],
+      "expected_status": "completed",
+      "expected_requests": [
+        {
+          "catalog_version": "retail-metrics-1.0.0",
+          "metrics": [
+            "paid_amount",
+            "refund_amount",
+            "net_sales",
+            "net_sales_change",
+            "net_sales_growth"
+          ],
+          "period": {
+            "kind": "calendar_month",
+            "start": "2026-08-01",
+            "end": "2026-09-01"
+          },
+          "comparison": {
+            "basis": "year_over_year",
+            "period": {
+              "kind": "calendar_month",
+              "start": "2025-08-01",
+              "end": "2025-09-01"
+            }
+          },
+          "group_by": [],
+          "filters": []
+        }
+      ],
+      "require_report": false,
+      "question_sha256": "773c236cc368ff42df349e61e68e254211f1aab4014c2235dd61cd9780a42662",
+      "request_sequence_sha256": "857109dfbb7452f0992c7b6c81d04285234a765bfb21425db500a418d18d9ccb",
+      "coverage": [
+        "year_over_year",
+        "non_positive_baseline"
+      ],
+      "min_steps": 1,
+      "expected_dependencies": []
+    },
+    {
+      "id": "monthly_core",
+      "question": "请分两个查询步骤分别分析2026年8月和9月的支付金额、退款金额、净销售额、支付订单数、支付客单价，最后比较两个月的经营表现。",
+      "principal_id": "local-reference",
+      "org_id": "org_reference",
+      "mandatory_filters": [],
+      "expected_status": "completed",
+      "expected_requests": [
+        {
+          "catalog_version": "retail-metrics-1.0.0",
+          "metrics": [
+            "paid_amount",
+            "refund_amount",
+            "net_sales",
+            "paid_order_count",
+            "paid_aov"
+          ],
+          "period": {
+            "kind": "calendar_month",
+            "start": "2026-08-01",
+            "end": "2026-09-01"
+          },
+          "comparison": null,
+          "group_by": [],
+          "filters": []
+        },
+        {
+          "catalog_version": "retail-metrics-1.0.0",
+          "metrics": [
+            "paid_amount",
+            "refund_amount",
+            "net_sales",
+            "paid_order_count",
+            "paid_aov"
+          ],
+          "period": {
+            "kind": "calendar_month",
+            "start": "2026-09-01",
+            "end": "2026-10-01"
+          },
+          "comparison": null,
+          "group_by": [],
+          "filters": []
+        }
+      ],
+      "require_report": true,
+      "question_sha256": "aab88d17d2a09919e81dcc4cbb7d4d872020d88eaebdc52acf9a7c2fb6ca83c2",
+      "request_sequence_sha256": "94145c16f41cc44bfce051aa53b68814c821cc29cc267c6ce14bbbd796908655",
+      "coverage": [
+        "multi_step",
+        "monthly_core",
+        "reconciliation"
+      ],
+      "min_steps": 2,
+      "expected_dependencies": []
+    },
+    {
+      "id": "region_category_breakdown",
+      "question": "分析2026年9月经营表现：先查询按地区分组的支付金额、退款金额和净销售额；再以第一步已完成的核对结果为前置依赖，查询按历史品类分组的同三项指标。两步分别保留全局总计。",
+      "principal_id": "local-reference",
+      "org_id": "org_reference",
+      "mandatory_filters": [],
+      "expected_status": "completed",
+      "expected_requests": [
+        {
+          "catalog_version": "retail-metrics-1.0.0",
+          "metrics": [
+            "paid_amount",
+            "refund_amount",
+            "net_sales"
+          ],
+          "period": {
+            "kind": "calendar_month",
+            "start": "2026-09-01",
+            "end": "2026-10-01"
+          },
+          "comparison": null,
+          "group_by": [
+            "region"
+          ],
+          "filters": []
+        },
+        {
+          "catalog_version": "retail-metrics-1.0.0",
+          "metrics": [
+            "paid_amount",
+            "refund_amount",
+            "net_sales"
+          ],
+          "period": {
+            "kind": "calendar_month",
+            "start": "2026-09-01",
+            "end": "2026-10-01"
+          },
+          "comparison": null,
+          "group_by": [
+            "category"
+          ],
+          "filters": []
+        }
+      ],
+      "require_report": true,
+      "question_sha256": "e7b8181b60028f4051e0538d204b629a8c9d404857f395ccd59428ca62a37388",
+      "request_sequence_sha256": "3ed37526906546e92c06a70eab010573e07fa3ed724e8475d972511083476b8c",
+      "coverage": [
+        "multi_step",
+        "dependency",
+        "region_breakdown",
+        "category_breakdown"
+      ],
+      "min_steps": 2,
+      "expected_dependencies": [
+        [
+          0,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "cross_month_core",
+      "question": "请分两个查询步骤分别分析2026年8月31日至9月1日、2026年9月30日至10月1日这两个跨月区间（均包含首尾日期）的支付金额、退款金额、净销售额、支付订单数和支付客单价。每个区间独立去重，不合并成月度数据。",
+      "principal_id": "local-reference",
+      "org_id": "org_reference",
+      "mandatory_filters": [],
+      "expected_status": "completed",
+      "expected_requests": [
+        {
+          "catalog_version": "retail-metrics-1.0.0",
+          "metrics": [
+            "paid_amount",
+            "refund_amount",
+            "net_sales",
+            "paid_order_count",
+            "paid_aov"
+          ],
+          "period": {
+            "kind": "date_range",
+            "start": "2026-08-31",
+            "end": "2026-09-02"
+          },
+          "comparison": null,
+          "group_by": [],
+          "filters": []
+        },
+        {
+          "catalog_version": "retail-metrics-1.0.0",
+          "metrics": [
+            "paid_amount",
+            "refund_amount",
+            "net_sales",
+            "paid_order_count",
+            "paid_aov"
+          ],
+          "period": {
+            "kind": "date_range",
+            "start": "2026-09-30",
+            "end": "2026-10-02"
+          },
+          "comparison": null,
+          "group_by": [],
+          "filters": []
+        }
+      ],
+      "require_report": true,
+      "question_sha256": "36d4ca3f77993e1b4e87b3c45113247e6ff10928cbb231e68b56ff0bef302064",
+      "request_sequence_sha256": "ec756e9062f68f955af79ad40e34faeb9f440f3157239ff28ec352cd5f58526d",
+      "coverage": [
+        "multi_step",
+        "cross_month",
+        "success_time_boundary",
+        "distinct_orders"
+      ],
+      "min_steps": 2,
+      "expected_dependencies": []
+    },
+    {
+      "id": "channel_category_contribution",
+      "question": "对比2026年9月与8月，请用两个查询步骤：第一步按渠道、第二步按历史品类，分别分析净销售额、净销售额变化额、净销售额变化率和净销售额变化贡献率，且各自保留独立总计。",
+      "principal_id": "local-reference",
+      "org_id": "org_reference",
+      "mandatory_filters": [],
+      "expected_status": "completed",
+      "expected_requests": [
+        {
+          "catalog_version": "retail-metrics-1.0.0",
+          "metrics": [
+            "net_sales",
+            "net_sales_change",
+            "net_sales_growth",
+            "net_sales_contribution"
+          ],
+          "period": {
+            "kind": "calendar_month",
+            "start": "2026-09-01",
+            "end": "2026-10-01"
+          },
+          "comparison": {
+            "basis": "previous_period",
+            "period": {
+              "kind": "calendar_month",
+              "start": "2026-08-01",
+              "end": "2026-09-01"
+            }
+          },
+          "group_by": [
+            "channel"
+          ],
+          "filters": []
+        },
+        {
+          "catalog_version": "retail-metrics-1.0.0",
+          "metrics": [
+            "net_sales",
+            "net_sales_change",
+            "net_sales_growth",
+            "net_sales_contribution"
+          ],
+          "period": {
+            "kind": "calendar_month",
+            "start": "2026-09-01",
+            "end": "2026-10-01"
+          },
+          "comparison": {
+            "basis": "previous_period",
+            "period": {
+              "kind": "calendar_month",
+              "start": "2026-08-01",
+              "end": "2026-09-01"
+            }
+          },
+          "group_by": [
+            "category"
+          ],
+          "filters": []
+        }
+      ],
+      "require_report": true,
+      "question_sha256": "be7111e872f87f4c16ab8ee1c5439b47ec4b91bb9cfce39c281f7472fec9d37c",
+      "request_sequence_sha256": "246c08f9dd86821840b913577f5c1eee177d7717e56355cc95163ef7c82cbe8f",
+      "coverage": [
+        "multi_step",
+        "contribution",
+        "two_breakdowns",
+        "non_positive_group_baseline"
+      ],
+      "min_steps": 2,
+      "expected_dependencies": []
+    }
+  ],
+  "limits": {
+    "max_steps": 6,
+    "max_replans": 2,
+    "max_model_calls": 8,
+    "max_tool_calls": 12,
+    "max_cost_micro_cny": 250000,
+    "admission_seconds": 240
+  },
+  "oracle_sha256": "9c503cc4f58c1737152a0a5adc77e228b8d17f38830c780f9f7c1fac6fd00b09"
+}

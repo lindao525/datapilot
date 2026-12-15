@@ -1,0 +1,239 @@
+{
+  "version": "retail-metrics-1.0.0",
+  "business_timezone": "Asia/Shanghai",
+  "currency": "CNY",
+  "dataset": {
+    "id": "retail_sales_events",
+    "source": "retail.metric_events",
+    "grain": "成功支付向明细分摊的事件，或针对支付与明细的一次成功退款事件",
+    "columns": [
+      "org_id",
+      "order_id",
+      "channel_id",
+      "region_id",
+      "category",
+      "occurred_at",
+      "kind",
+      "amount_cents"
+    ],
+    "relation_paths": [
+      "payment_allocations(org_id,payment_id,order_id) -> payments(org_id,id,order_id)",
+      "payment_allocations(org_id,order_item_id,order_id) -> order_items(org_id,id,order_id)",
+      "refunds(org_id,payment_id,order_item_id) -> payment_allocations(org_id,payment_id,order_item_id)",
+      "payment_allocations/refunds(org_id,order_id) -> orders(org_id,id)"
+    ],
+    "join_rule": "支付分摊与成功退款分别形成事件后 UNION ALL；不将明细、支付、退款直接连接后累加整单金额；品类使用交易明细历史快照",
+    "column_types": [
+      {
+        "name": "org_id",
+        "datatype": "varchar",
+        "nullable_in_contract": false
+      },
+      {
+        "name": "order_id",
+        "datatype": "varchar",
+        "nullable_in_contract": false
+      },
+      {
+        "name": "channel_id",
+        "datatype": "varchar",
+        "nullable_in_contract": false
+      },
+      {
+        "name": "region_id",
+        "datatype": "varchar",
+        "nullable_in_contract": false
+      },
+      {
+        "name": "category",
+        "datatype": "varchar",
+        "nullable_in_contract": false
+      },
+      {
+        "name": "occurred_at",
+        "datatype": "timestamptz",
+        "nullable_in_contract": false
+      },
+      {
+        "name": "kind",
+        "datatype": "text",
+        "nullable_in_contract": false
+      },
+      {
+        "name": "amount_cents",
+        "datatype": "bigint",
+        "nullable_in_contract": false
+      }
+    ]
+  },
+  "dimensions": [
+    {
+      "id": "channel",
+      "title": "渠道",
+      "column": "channel_id",
+      "description": "按原交易渠道ID归属，不能改用退款发生渠道"
+    },
+    {
+      "id": "region",
+      "title": "区域",
+      "column": "region_id",
+      "description": "按原交易区域归属，组织范围始终由可信上下文限定"
+    },
+    {
+      "id": "category",
+      "title": "历史品类",
+      "column": "category",
+      "description": "使用交易时品类快照，不使用商品当前分类"
+    }
+  ],
+  "metrics": [
+    {
+      "id": "paid_amount",
+      "title": "支付商品金额",
+      "aliases": [
+        "支付金额",
+        "实付金额",
+        "销售额",
+        "收入"
+      ],
+      "formula_id": "paid",
+      "formula": "SUM(成功支付分摊金额)",
+      "unit": "CNY_cent",
+      "dimensions": [
+        "channel",
+        "region",
+        "category"
+      ],
+      "additive": true,
+      "empty_policy": "0；只计成功支付，按支付成功时间归期"
+    },
+    {
+      "id": "refund_amount",
+      "title": "退款商品金额",
+      "aliases": [
+        "退款金额"
+      ],
+      "formula_id": "refund",
+      "formula": "SUM(成功退款金额)",
+      "unit": "CNY_cent",
+      "dimensions": [
+        "channel",
+        "region",
+        "category"
+      ],
+      "additive": true,
+      "empty_policy": "0；失败和待定退款不计入"
+    },
+    {
+      "id": "net_sales",
+      "title": "期间净销售额",
+      "aliases": [
+        "净销售额",
+        "净额",
+        "销售额",
+        "收入"
+      ],
+      "formula_id": "net",
+      "formula": "支付商品金额 - 退款商品金额；均不含运费，不作为会计收入确认口径",
+      "unit": "CNY_cent",
+      "dimensions": [
+        "channel",
+        "region",
+        "category"
+      ],
+      "additive": true,
+      "empty_policy": "0；允许跨期退款导致负数"
+    },
+    {
+      "id": "paid_order_count",
+      "title": "支付订单数",
+      "aliases": [
+        "支付订单量",
+        "支付订单数量"
+      ],
+      "formula_id": "orders",
+      "formula": "选定范围内成功支付对应的订单去重数",
+      "unit": "orders",
+      "dimensions": [
+        "channel",
+        "region",
+        "category"
+      ],
+      "additive": false,
+      "empty_policy": "0；不可直接跨月或跨品类加总"
+    },
+    {
+      "id": "paid_aov",
+      "title": "支付客单价",
+      "aliases": [
+        "客单价"
+      ],
+      "formula_id": "aov",
+      "formula": "支付商品金额 / 100 / 支付订单数；元单位四舍五入到两位",
+      "unit": "CNY",
+      "dimensions": [
+        "channel",
+        "region",
+        "category"
+      ],
+      "additive": false,
+      "empty_policy": "无成功支付订单返回null及no_paid_orders原因，不用净销售额作为分子"
+    },
+    {
+      "id": "net_sales_change",
+      "title": "净销售额变化额",
+      "aliases": [
+        "净额变化"
+      ],
+      "formula_id": "change",
+      "formula": "本期净销售额 - 可比基期净销售额",
+      "unit": "CNY_cent",
+      "dimensions": [
+        "channel",
+        "region",
+        "category"
+      ],
+      "additive": true,
+      "requires_comparison": true,
+      "empty_policy": "缺失分组按0补齐；比较期间必须通过可比性检查"
+    },
+    {
+      "id": "net_sales_growth",
+      "title": "净销售额变化率",
+      "aliases": [
+        "净销售额环比"
+      ],
+      "formula_id": "growth",
+      "formula": "(本期净销售额 - 基期净销售额) / 基期净销售额",
+      "unit": "ratio",
+      "dimensions": [
+        "channel",
+        "region",
+        "category"
+      ],
+      "additive": false,
+      "requires_comparison": true,
+      "empty_policy": "基期非正返回null及non_positive_baseline；不返回无穷大"
+    },
+    {
+      "id": "net_sales_contribution",
+      "title": "净销售额变化贡献率",
+      "aliases": [
+        "净销售额贡献率",
+        "变化贡献率"
+      ],
+      "formula_id": "contribution",
+      "formula": "当前分组净额变化 / 相同筛选范围内总体净额变化",
+      "unit": "ratio",
+      "dimensions": [
+        "channel",
+        "region",
+        "category"
+      ],
+      "additive": false,
+      "requires_comparison": true,
+      "requires_grouping": true,
+      "empty_policy": "总体变化为0返回null及zero_total_change；不截断负数或超过100%的贡献率"
+    }
+  ]
+}

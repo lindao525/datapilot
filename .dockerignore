@@ -1,0 +1,18 @@
+# The build context is an allowlist. Runtime credentials and evidence never enter it.
+**
+!pyproject.toml
+!uv.lock
+!README.md
+!src/
+!src/**
+!evals/
+!evals/retail-v1.json
+!evals/retail-acceptance-v24.json
+!deploy/
+!deploy/Dockerfile
+**/__pycache__/
+**/*.pyc
+**/.env
+**/*.key
+**/*.pem
+**/secrets/

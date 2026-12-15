@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>DataPilot · 经营分析工作台</title>
+  <link rel="stylesheet" href="/workbench/assets/styles.css">
+  <link rel="stylesheet" href="/workbench/assets/charts.css">
+  <link rel="stylesheet" href="/workbench/assets/reports.css">
+  <link rel="stylesheet" href="/workbench/assets/audit.css">
+  <script type="module" src="/workbench/assets/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳至分析区</a>
+  <header class="topbar">
+    <a class="brand" href="/workbench" aria-label="DataPilot 工作台首页"><span class="brand-mark" aria-hidden="true">D<span>↗</span></span><span>DataPilot<small>经营分析工作台</small></span></a>
+    <div class="connection"><span id="connection-label">尚未登录</span><div id="organization-controls" class="organization-controls" hidden><label for="organization">组织</label><select id="organization" aria-label="当前组织"></select></div><button id="disconnect" type="button" class="quiet" hidden>退出登录</button></div>
+  </header>
+  <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+  <section id="access" class="access" aria-labelledby="access-title">
+    <div class="access-copy"><p id="access-mode" class="eyebrow">ACCOUNT / 组织身份</p><h1 id="access-title">登录你的分析工作台</h1><p>以当前组织身份查看任务、提出问题并核验经营分析结果。</p><p class="subtle">登录凭据仅保留在当前页面内存；刷新或退出后需要重新登录。切换组织会清空当前结果。</p></div>
+    <div class="access-fields"><p id="auth-loading" class="subtle" role="status">正在读取登录方式…</p><form id="login-form" method="post" hidden><label for="username">用户名</label><input id="username" name="username" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="128"><label for="password">密码</label><input id="password" name="password" type="password" required autocomplete="current-password"><button id="login" class="primary" type="submit">登录工作台 <span aria-hidden="true">→</span></button></form><form id="access-form" method="post" hidden><p class="development-note">本地开发模式 · 静态令牌仅用于开发验证</p><label for="token">开发访问令牌</label><input id="token" type="password" required autocomplete="off" spellcheck="false" placeholder="输入本地开发访问令牌"><button id="connect" class="primary" type="submit">连接开发工作台 <span aria-hidden="true">→</span></button></form><p id="access-error" class="form-error" role="alert"></p></div>
+    <p class="access-foot">示例经营数据为模拟数据 · 所有分析均受当前身份的数据权限约束</p>
+  </section>
+  <div id="workspace" class="workspace" hidden>
+    <aside class="ledger" aria-labelledby="ledger-title">
+      <div class="pane-heading"><h2 id="ledger-title">任务台账</h2><button id="refresh-history" class="quiet" type="button">刷新</button></div>
+      <button id="new-task" type="button" class="new-task">＋ 新建分析</button>
+      <p class="ledger-hint">当前身份可见的任务</p><ol id="history" class="history"></ol>
+      <p id="history-empty" class="subtle">还没有分析任务。提出第一个经营问题。</p>
+      <button id="more-history" type="button" class="quiet more" hidden>加载更早任务</button>
+      <div class="ledger-foot"><span class="small-dot" aria-hidden="true"></span>受控查询 · 全程留痕</div>
+    </aside>
+    <main id="main" class="analysis-pane" tabindex="-1">
+      <div class="workspace-heading"><div><p class="eyebrow">RETAIL / 零售经营</p><h1>分析工作台</h1></div><span class="sample-label">可复现模拟数据</span></div>
+      <form id="question-form" class="composer" method="post">
+        <label for="question">想了解什么经营问题？</label>
+        <textarea id="question" name="question" rows="3" maxlength="2000" required placeholder="例如：对比 2026 年 9 月与 8 月的净销售额，并按渠道拆分变化。"></textarea>
+        <div class="composer-bottom"><div class="date-field"><label for="reference-date">相对日期基准</label><input id="reference-date" name="reference_date" type="date" value="2026-10-23" required></div><button id="create" type="submit" class="primary">开始分析 <span aria-hidden="true">↗</span></button></div>
+        <p class="composer-hint">明确指标与期间可减少澄清。数据按上海业务时区计算。</p>
+      </form>
+      <div id="result-area" class="result-area">
+        <section id="empty-analysis" class="empty-analysis"><span class="empty-symbol" aria-hidden="true">⌁</span><h2>从一个具体问题开始</h2><p>任务受理后，可在右侧查看真实执行轨迹。完成后，这里会呈现指标、比较与核验依据。</p><button id="use-example" type="button" class="example"><span>试试这个问题</span>对比 2026 年 9 月与 8 月的净销售额，并按渠道拆分变化。<span aria-hidden="true">↗</span></button></section>
+        <section id="task-view" hidden aria-labelledby="task-title">
+          <div class="task-heading"><div><p id="task-id" class="mono subtle"></p><h2 id="task-title">分析任务</h2></div><span id="task-status" class="status"></span></div>
+          <p id="task-period" class="subtle"></p><p id="task-message" class="task-message" role="status" aria-live="polite"></p>
+          <div class="task-actions"><button id="refresh-task" class="quiet" type="button">刷新状态</button><button id="resume-task" type="button" class="secondary" hidden>恢复执行</button><button id="cancel-task" type="button" class="danger" hidden>取消任务</button></div>
+          <form id="clarification-form" class="clarification" method="post" hidden><label for="clarification-answer">补充分析信息</label><p id="clarification-question"></p><textarea id="clarification-answer" rows="2" maxlength="1000" required placeholder="补充指标口径、时间范围或分析维度"></textarea><button type="submit" class="primary">补充后重新分析</button><p class="subtle">将创建关联的新任务，保留本次澄清记录。</p></form>
+          <div id="results"></div>
+          <div id="audit-slot" aria-label="当前任务执行审计"></div>
+        </section>
+      </div>
+      <footer class="analysis-foot">DataPilot <span>数值变化与维度拆分不构成经营因果结论。</span></footer>
+    </main>
+    <aside class="trace-pane" aria-labelledby="trace-title"><div class="pane-heading"><h2 id="trace-title">执行轨迹</h2><span id="stream-state" class="stream-state">等待任务</span></div><p class="trace-intro">按事件实际发生顺序记录。离开页面不会取消后台任务。</p><ol id="timeline" class="timeline"></ol><p id="timeline-empty" class="subtle">选择任务后查看执行过程。</p><button id="reconnect-stream" type="button" class="quiet" hidden>重新连接轨迹</button></aside>
+  </div>
+</body>
+</html>

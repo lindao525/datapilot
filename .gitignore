@@ -1,0 +1,44 @@
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Virtual environment, runtime data, logs and verification artifacts
+.venv/
+/data/
+*.log
+
+# Python and build artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+/build/
+/dist/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Editor and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Generated credentials and deployment identity material stay local
+**/secrets/
+**/credentials/
+**/certs/
+**/certificates/
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+**/internal_users.yml
+
+# Learning/course docs and local startup scripts stay local
+AGENTS.md
+docs/
+start.cmd
+scripts/start.ps1

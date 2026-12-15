@@ -1,0 +1,149 @@
+# Isolated restore quarantine. The optional API cannot execute/resume work.
+name: ${DATAPILOT_RESTORE_PROJECT:?Set DATAPILOT_RESTORE_PROJECT}
+services:
+  postgres:
+    image: postgres:18.6-alpine@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5
+    environment:
+      POSTGRES_USER: datapilot_admin
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_admin_password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+      PGDATA: /var/lib/postgresql/18/docker
+    secrets: [postgres_admin_password]
+    ports:
+      - "127.0.0.1:${DATAPILOT_RESTORE_POSTGRES_PORT:?Set DATAPILOT_RESTORE_POSTGRES_PORT}:5432"
+    volumes:
+      - type: bind
+        source: ${DATAPILOT_RESTORE_DATA_DIR:?Set DATAPILOT_RESTORE_DATA_DIR}/postgres
+        target: /var/lib/postgresql
+        bind: {create_host_path: false}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - max_connections=40
+      - -c
+      - max_locks_per_transaction=512
+      - -c
+      - logging_collector=on
+      - -c
+      - log_directory=log
+      - -c
+      - log_filename=postgresql-%Y-%m-%d.log
+      - -c
+      - log_min_error_statement=panic
+      - -c
+      - log_statement=none
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U datapilot_admin -d postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 180s
+    stop_grace_period: 120s
+    mem_limit: 768m
+    cpus: 1.0
+    restart: "no"
+    logging: {driver: none}
+  api:
+    profiles: [recovery]
+    image: ${DATAPILOT_RESTORE_APP_IMAGE:-datapilot-app:lesson23}
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    init: true
+    command: [api]
+    environment:
+      DATAPILOT_DEPLOYMENT_MODE: compose
+      DATAPILOT_RESTORE_QUARANTINE: "true"
+      DATAPILOT_DATA_DIR: /app/data
+      DATAPILOT_ENVIRONMENT: production
+      DATAPILOT_AUTH_MODE: database
+      DATAPILOT_HOST: 0.0.0.0
+      DATAPILOT_PORT: "8000"
+      DATAPILOT_DATABASE_ENABLED: "true"
+      DATAPILOT_MODEL_ENABLED: "false"
+      DATAPILOT_QUEUE_ENABLED: "false"
+      DATAPILOT_GOVERNANCE_ENABLED: "false"
+      DATAPILOT_QUERY_CACHE_ENABLED: "false"
+      DATAPILOT_POSTGRES_PORT: "5432"
+      DATAPILOT_REDIS_PORT: "6379"
+      DATAPILOT_RUNTIME_REDIS_PORT: "6379"
+    ports:
+      - "127.0.0.1:${DATAPILOT_RESTORE_API_PORT:-8001}:8000"
+    tmpfs:
+      - /tmp:uid=10001,gid=10001,mode=1770,size=64m
+      - /app/data:uid=10001,gid=10001,mode=0750,size=64m
+    volumes:
+      - type: bind
+        source: ${DATAPILOT_RESTORE_DATA_DIR:?Set DATAPILOT_RESTORE_DATA_DIR}/reports
+        target: /app/data/reports
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${DATAPILOT_RESTORE_DATA_DIR:?Set DATAPILOT_RESTORE_DATA_DIR}/charts
+        target: /app/data/charts
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${DATAPILOT_RESTORE_DATA_DIR:?Set DATAPILOT_RESTORE_DATA_DIR}/logs
+        target: /app/data/logs
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${DATAPILOT_RESTORE_DATA_DIR:?Set DATAPILOT_RESTORE_DATA_DIR}/datasets
+        target: /app/data/datasets
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${DATAPILOT_RESTORE_DATA_DIR:?Set DATAPILOT_RESTORE_DATA_DIR}/verification
+        target: /app/data/verification
+        bind: {create_host_path: false}
+    secrets:
+      - source: postgres_app
+        target: postgres-app.txt
+      - source: postgres_reader
+        target: postgres-reader.txt
+      - source: model_local
+        target: model-local.json
+      - source: recovery_key
+        target: recovery.key
+      - source: queue_password
+        target: redis-password.txt
+      - source: cache_password
+        target: redis-cache-password.txt
+      - source: governance_password
+        target: redis-governance-password.txt
+      - source: cache_key
+        target: query-cache.key
+    depends_on:
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python, -m, datapilot.deployment, health-api]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+    stop_grace_period: 120s
+    mem_limit: 768m
+    cpus: 1.0
+    pids_limit: 128
+    restart: "no"
+    logging: {driver: none}
+secrets:
+  postgres_app:
+    file: ${DATAPILOT_RESTORE_DATA_DIR:?Set DATAPILOT_RESTORE_DATA_DIR}/deployment/secrets/postgres-app.txt
+  postgres_reader:
+    file: ${DATAPILOT_RESTORE_DATA_DIR:?Set DATAPILOT_RESTORE_DATA_DIR}/deployment/secrets/postgres-reader.txt
+  model_local:
+    file: ${DATAPILOT_RESTORE_DATA_DIR:?Set DATAPILOT_RESTORE_DATA_DIR}/secrets/model-local.json
+  recovery_key:
+    file: ${DATAPILOT_RESTORE_DATA_DIR:?Set DATAPILOT_RESTORE_DATA_DIR}/secrets/recovery.key
+  queue_password:
+    file: ${DATAPILOT_RESTORE_DATA_DIR:?Set DATAPILOT_RESTORE_DATA_DIR}/secrets/redis-password.txt
+  cache_password:
+    file: ${DATAPILOT_RESTORE_DATA_DIR:?Set DATAPILOT_RESTORE_DATA_DIR}/secrets/redis-cache-password.txt
+  governance_password:
+    file: ${DATAPILOT_RESTORE_DATA_DIR:?Set DATAPILOT_RESTORE_DATA_DIR}/secrets/redis-governance-password.txt
+  cache_key:
+    file: ${DATAPILOT_RESTORE_DATA_DIR:?Set DATAPILOT_RESTORE_DATA_DIR}/secrets/query-cache.key
+  postgres_admin_password:
+    file: ${DATAPILOT_RESTORE_DATA_DIR:?Set DATAPILOT_RESTORE_DATA_DIR}/secrets/postgres-admin.txt

@@ -1,0 +1,39 @@
+name: Affected offline quality
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  affected-offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Linux hosted CI only. Windows local Settings still enforces drive D.
+      DATAPILOT_DATA_DIR: ${{ github.workspace }}/data
+      UV_CACHE_DIR: ${{ github.workspace }}/data/cache/uv
+      DIFF_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+      DIFF_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+      LANGSMITH_TRACING: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Install locked offline-test dependencies
+        run: |
+          python -m pip install uv==0.12.3
+          uv sync --locked --group dev
+      - name: Select paths and run only affected offline checks
+        run: uv run --no-sync python scripts/select_affected_tests.py --run

@@ -1,0 +1,62 @@
+{
+  "version": "retail-dimension-values-1.0.0",
+  "catalog_version": "retail-metrics-1.0.0",
+  "catalog_sha256": "0606ad0088ab4e2cf38f4e2d8bd7195d9f322b96b7c8982d23151baebfafc632",
+  "source_dataset_id": "retail-v1-s20261023-n1000",
+  "source_seed": 20261023,
+  "source_background_orders": 1000,
+  "source_tables": {
+    "channels": {
+      "bytes": 363,
+      "rows": 6,
+      "sha256": "b40cae44820b76debfb3e6a02bf323ba3bc589d65b054804d55b8d3f1dcc3a8b"
+    },
+    "regions": {
+      "bytes": 335,
+      "rows": 6,
+      "sha256": "842dbb6c47e32199d3eb18ba4f6621bed0595c5ccc283fff18569f18ba2b921c"
+    },
+    "order_items": {
+      "bytes": 645633,
+      "rows": 2502,
+      "sha256": "5f05774b15e4f9033a29a73819d26aac244dae89d679794923e39b19e43105d3"
+    }
+  },
+  "source_policy": "Reviewed global semantic value domains for this simulated retail schema, not tenant observations or time-filtered query results. Channel and region identities come from the pinned dimension tables; category identities come from order_items.category_snapshot, never products.current_category. The domain remains valid in empty periods. New business values require a reviewed new registry version.",
+  "dimensions": [
+    {
+      "id": "channel",
+      "source_table": "channels",
+      "source_id_column": "id",
+      "source_label_column": "name",
+      "values": [
+        {"id": "online", "label": "线上商城"},
+        {"id": "store", "label": "门店"},
+        {"id": "mall", "label": "平台店铺"}
+      ]
+    },
+    {
+      "id": "region",
+      "source_table": "regions",
+      "source_id_column": "id",
+      "source_label_column": "name",
+      "values": [
+        {"id": "east", "label": "华东"},
+        {"id": "north", "label": "华北"},
+        {"id": "west", "label": "西部"}
+      ]
+    },
+    {
+      "id": "category",
+      "source_table": "order_items",
+      "source_id_column": "category_snapshot",
+      "source_label_column": "category_snapshot",
+      "values": [
+        {"id": "数码", "label": "数码"},
+        {"id": "家居", "label": "家居"},
+        {"id": "美妆", "label": "美妆"},
+        {"id": "食品", "label": "食品"}
+      ]
+    }
+  ]
+}

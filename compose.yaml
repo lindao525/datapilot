@@ -1,0 +1,237 @@
+name: datapilot
+services:
+  postgres:
+    image: postgres:18.6-alpine@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5
+    environment:
+      POSTGRES_USER: datapilot_admin
+      POSTGRES_DB: datapilot
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_admin_password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+      PGDATA: /var/lib/postgresql/18/docker
+    secrets:
+      - postgres_admin_password
+    ports:
+      - "127.0.0.1:${DATAPILOT_POSTGRES_PORT:-55433}:5432"
+    volumes:
+      - type: bind
+        source: ${DATAPILOT_DATA_DIR:?Set DATAPILOT_DATA_DIR}/postgres
+        target: /var/lib/postgresql
+    command:
+      - postgres
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - max_connections=40
+      - -c
+      - max_locks_per_transaction=512
+      - -c
+      - logging_collector=on
+      - -c
+      - log_directory=log
+      - -c
+      - log_filename=postgresql-%Y-%m-%d.log
+      - -c
+      - log_min_error_statement=panic
+      - -c
+      - log_statement=none
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U datapilot_admin -d datapilot"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 180s
+    stop_grace_period: 120s
+    mem_limit: 768m
+    cpus: 1.0
+    restart: unless-stopped
+    logging:
+      driver: none
+  redis:
+    image: redis:8.2.10-alpine3.22@sha256:d1389b3f3f981460b9b0918c4d7390c6e9decb8c69b9f09a02e1b6fd7554ade7
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    ports:
+      - "127.0.0.1:${DATAPILOT_REDIS_PORT:-56380}:6379"
+    volumes:
+      - type: bind
+        source: ${DATAPILOT_DATA_DIR:?Set DATAPILOT_DATA_DIR}/redis
+        target: /data
+      - type: bind
+        source: ./infra/redis.conf
+        target: /usr/local/etc/redis/redis.conf
+        read_only: true
+    secrets:
+      - redis_acl
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping 2>&1 | grep -q NOAUTH"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    mem_limit: 384m
+    cpus: 1.0
+    restart: unless-stopped
+    logging:
+      driver: none
+  redis-runtime:
+    image: redis:8.2.10-alpine3.22@sha256:d1389b3f3f981460b9b0918c4d7390c6e9decb8c69b9f09a02e1b6fd7554ade7
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    ports:
+      - "127.0.0.1:${DATAPILOT_RUNTIME_REDIS_PORT:-56381}:6379"
+    volumes:
+      - type: bind
+        source: ${DATAPILOT_DATA_DIR:?Set DATAPILOT_DATA_DIR}/redis-runtime
+        target: /data
+      - type: bind
+        source: ./infra/redis-runtime.conf
+        target: /usr/local/etc/redis/redis.conf
+        read_only: true
+    secrets:
+      - redis_runtime_acl
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping 2>&1 | grep -q NOAUTH"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    mem_limit: 96m
+    cpus: 0.5
+    restart: unless-stopped
+    logging:
+      driver: none
+  api:
+    profiles: [app]
+    image: datapilot-app:lesson24
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    init: true
+    command: [api]
+    environment: &app_environment
+      DATAPILOT_DEPLOYMENT_MODE: compose
+      DATAPILOT_DATA_DIR: /app/data
+      DATAPILOT_ENVIRONMENT: production
+      DATAPILOT_AUTH_MODE: database
+      DATAPILOT_HOST: 0.0.0.0
+      DATAPILOT_PORT: "8000"
+      DATAPILOT_DATABASE_ENABLED: "true"
+      DATAPILOT_MODEL_ENABLED: "true"
+      DATAPILOT_QUEUE_ENABLED: "true"
+      DATAPILOT_GOVERNANCE_ENABLED: "true"
+      DATAPILOT_QUERY_CACHE_ENABLED: "true"
+      DATAPILOT_POSTGRES_PORT: "5432"
+      DATAPILOT_REDIS_PORT: "6379"
+      DATAPILOT_RUNTIME_REDIS_PORT: "6379"
+    ports:
+      - "127.0.0.1:8000:8000"
+    tmpfs:
+      - /tmp:uid=10001,gid=10001,mode=1770,size=64m
+      - /app/data:uid=10001,gid=10001,mode=0750,size=64m
+    volumes: &app_volumes
+      - type: bind
+        source: ${DATAPILOT_DATA_DIR:?Set DATAPILOT_DATA_DIR}/reports
+        target: /app/data/reports
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${DATAPILOT_DATA_DIR:?Set DATAPILOT_DATA_DIR}/charts
+        target: /app/data/charts
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${DATAPILOT_DATA_DIR:?Set DATAPILOT_DATA_DIR}/logs
+        target: /app/data/logs
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${DATAPILOT_DATA_DIR:?Set DATAPILOT_DATA_DIR}/datasets
+        target: /app/data/datasets
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${DATAPILOT_DATA_DIR:?Set DATAPILOT_DATA_DIR}/verification
+        target: /app/data/verification
+        bind: {create_host_path: false}
+    secrets: &app_secrets
+      - source: postgres_app
+        target: postgres-app.txt
+      - source: postgres_reader
+        target: postgres-reader.txt
+      - source: model_local
+        target: model-local.json
+      - source: recovery_key
+        target: recovery.key
+      - source: queue_password
+        target: redis-password.txt
+      - source: cache_password
+        target: redis-cache-password.txt
+      - source: governance_password
+        target: redis-governance-password.txt
+      - source: cache_key
+        target: query-cache.key
+    depends_on: &app_dependencies
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      redis-runtime: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python, -m, datapilot.deployment, health-api]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+    stop_grace_period: 120s
+    mem_limit: 768m
+    cpus: 1.0
+    pids_limit: 128
+    restart: unless-stopped
+    logging: {driver: none}
+  worker:
+    profiles: [app]
+    image: datapilot-app:lesson24
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    init: true
+    command: [worker]
+    environment: *app_environment
+    tmpfs:
+      - /tmp:uid=10001,gid=10001,mode=1770,size=64m
+      - /app/data:uid=10001,gid=10001,mode=0750,size=64m
+    volumes: *app_volumes
+    secrets: *app_secrets
+    depends_on: *app_dependencies
+    healthcheck:
+      test: [CMD, python, -m, datapilot.deployment, health-worker]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+    stop_grace_period: 120s
+    mem_limit: 768m
+    cpus: 1.0
+    pids_limit: 128
+    restart: unless-stopped
+    logging: {driver: none}
+secrets:
+  postgres_app:
+    file: ${DATAPILOT_DATA_DIR:?Set DATAPILOT_DATA_DIR}/deployment/secrets/postgres-app.txt
+  postgres_reader:
+    file: ${DATAPILOT_DATA_DIR:?Set DATAPILOT_DATA_DIR}/deployment/secrets/postgres-reader.txt
+  model_local:
+    file: ${DATAPILOT_DATA_DIR:?Set DATAPILOT_DATA_DIR}/secrets/model-local.json
+  recovery_key:
+    file: ${DATAPILOT_DATA_DIR:?Set DATAPILOT_DATA_DIR}/secrets/recovery.key
+  queue_password:
+    file: ${DATAPILOT_DATA_DIR:?Set DATAPILOT_DATA_DIR}/secrets/redis-password.txt
+  cache_password:
+    file: ${DATAPILOT_DATA_DIR:?Set DATAPILOT_DATA_DIR}/secrets/redis-cache-password.txt
+  governance_password:
+    file: ${DATAPILOT_DATA_DIR:?Set DATAPILOT_DATA_DIR}/secrets/redis-governance-password.txt
+  cache_key:
+    file: ${DATAPILOT_DATA_DIR:?Set DATAPILOT_DATA_DIR}/secrets/query-cache.key
+  postgres_admin_password:
+    file: ${DATAPILOT_DATA_DIR:?Set DATAPILOT_DATA_DIR}/secrets/postgres-admin.txt
+  redis_acl:
+    file: ${DATAPILOT_DATA_DIR:?Set DATAPILOT_DATA_DIR}/secrets/redis.acl
+  redis_runtime_acl:
+    file: ${DATAPILOT_DATA_DIR:?Set DATAPILOT_DATA_DIR}/secrets/redis-runtime.acl
